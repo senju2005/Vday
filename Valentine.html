@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8">
+  <title>Vacib Sual</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    html, body {
+      margin: 0; padding: 0;
+      min-height: 100vh;
+      width: 100vw;
+      background: linear-gradient(135deg, #ffb6c1 0%, #222 100%);
+      font-family: 'Times New Roman', Times, serif;
+      overflow-x: hidden;
+      box-sizing: border-box;
+    }
+    .hearts-bg, .confetti-canvas {
+      position: fixed;
+      top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 0;
+    }
+    .container {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      z-index: 2;
+      width: 90vw;
+      max-width: 400px;
+    }
+    .main-text {
+      font-size: 2rem;
+      color: #fff;
+      background: rgba(0,0,0,0.3);
+      border-radius: 20px;
+      padding: 24px 10px;
+      margin-bottom: 32px;
+      transition: opacity 0.7s;
+      word-break: break-word;
+      font-family: 'Times New Roman', Times, serif;
+    }
+    .buttons {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      margin-top: 20px;
+      position: relative;
+      min-height: 70px;
+    }
+    .btn {
+      font-size: 1.5rem;
+      padding: 18px 28px;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(.4,2,.6,1);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+      position: relative;
+      z-index: 2;
+      min-width: 100px;
+      min-height: 60px;
+      user-select: none;
+      touch-action: manipulation;
+      font-family: 'Times New Roman', Times, serif;
+    }
+    .btn-yes {
+      background: #ff4f8b;
+      color: #fff;
+      flex: 1 1 45%;
+    }
+    .btn-no {
+      background: #222;
+      color: #ff4f8b;
+      position: absolute;
+      left: 50%;
+      top: 0;
+      transform: translate(-50%, 0);
+      flex: 1 1 45%;
+      will-change: transform, left, top;
+    }
+    .popup, .meme-popup {
+      display: none;
+      position: fixed;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      background: #fff;
+      color: #222;
+      padding: 32px 20px;
+      border-radius: 20px;
+      font-size: 1.3rem;
+      z-index: 10;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.2);
+      max-width: 90vw;
+      text-align: center;
+      font-family: 'Times New Roman', Times, serif;
+    }
+    .meme-popup img {
+      width: 120px;
+      height: auto;
+      display: block;
+      margin: 0 auto 10px auto;
+    }
+    @media (max-width: 600px) {
+      .main-text { font-size: 1.3rem; padding: 16px 4px; }
+      .btn { font-size: 1.1rem; min-width: 80px; min-height: 48px; padding: 12px 10px; }
+      .container { max-width: 98vw; }
+      .meme-popup img { width: 80px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas class="hearts-bg"></canvas>
+  <div class="container">
+    <div class="main-text" id="mainText">Vacib bir sualım var…</div>
+    <div class="buttons" id="buttons">
+      <button class="btn btn-yes" id="yesBtn">❤️ HƏ</button>
+      <button class="btn btn-no" id="noBtn">💔 YOX</button>
+    </div>
+  </div>
+  <div class="popup" id="popup"></div>
+  <div class="meme-popup" id="memePopup">
+    <img src="https://media.giphy.com/media/ROF8OQvDmxytW/giphy.gif" alt="crying meme">
+    <div style="font-size:1.2rem;">Ağlama, zarafat edirəm! 😂</div>
+  </div>
+  <canvas class="confetti-canvas" id="confetti"></canvas>
+  <audio id="bgMusic" src="https://cdn.pixabay.com/audio/2022/10/16/audio_12b7b7b7b7.mp3" loop></audio>
+  <script>
+    // Hearts background
+    const heartsCanvas = document.querySelector('.hearts-bg');
+    const ctx = heartsCanvas.getContext('2d');
+    let hearts = [];
+    function resizeCanvas() {
+      heartsCanvas.width = window.innerWidth;
+      heartsCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    function drawHeart(x, y, size, color) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(x, y + size/4);
+      ctx.quadraticCurveTo(x, y, x + size/4, y);
+      ctx.quadraticCurveTo(x + size/2, y, x + size/2, y + size/4);
+      ctx.quadraticCurveTo(x + size/2, y + size/2, x + size/4, y + size*0.75);
+      ctx.quadraticCurveTo(x, y + size/2, x, y + size/4);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.restore();
+    }
+    function spawnHeart() {
+      hearts.push({
+        x: Math.random() * heartsCanvas.width,
+        y: heartsCanvas.height + 20,
+        size: 18 + Math.random() * 22,
+        speed: 1 + Math.random() * 1.5,
+        color: `rgba(255,79,139,${0.5 + Math.random()*0.5})`
+      });
+    }
+    setInterval(spawnHeart, 400);
+    function animateHearts() {
+      ctx.clearRect(0,0,heartsCanvas.width,heartsCanvas.height);
+      hearts.forEach(h => {
+        drawHeart(h.x, h.y, h.size, h.color);
+        h.y -= h.speed;
+      });
+      hearts = hearts.filter(h => h.y + h.size > 0);
+      requestAnimationFrame(animateHearts);
+    }
+    animateHearts();
+
+    // Main text animation
+    const mainText = document.getElementById('mainText');
+    setTimeout(() => {
+      mainText.style.opacity = 0;
+      setTimeout(() => {
+        mainText.textContent = "Diqqətlə cavab ver.";
+        mainText.style.opacity = 1;
+        setTimeout(() => {
+          mainText.style.opacity = 0;
+          setTimeout(() => {
+            mainText.innerHTML = 'MƏNİ SEVİRSƏN? <span style="font-size:2rem;">😌</span>';
+            mainText.style.opacity = 1;
+          }, 700);
+        }, 2000);
+      }, 700);
+    }, 2000);
+
+    // NO button - 2 times disappear, then always playful
+    const noBtn = document.getElementById('noBtn');
+    const yesBtn = document.getElementById('yesBtn');
+    const buttonsDiv = document.getElementById('buttons');
+    let noTries = 0;
+    let noBtnActive = true;
+    let noBtnDisappearCount = 0;
+    let lastEffect = -1;
+    let noBtnEffects = [
+      function(btn) { // Move random
+        let {left, top} = randomPos(btn);
+        btn.style.left = left + 'px';
+        btn.style.top = top + 'px';
+      },
+      function(btn) { // Shrink and grow
+        btn.style.transition = 'transform 0.2s';
+        btn.style.transform = 'scale(0.7)';
+        setTimeout(()=>btn.style.transform='scale(1)', 200);
+      },
+      function(btn) { // Spin
+        btn.style.transition = 'transform 0.4s';
+        btn.style.transform = 'rotate('+(360*(Math.random()>0.5?1:-1))+'deg)';
+        setTimeout(()=>btn.style.transform='rotate(0deg)', 400);
+      },
+      function(btn) { // Bounce
+        btn.style.transition = 'transform 0.2s';
+        btn.style.transform = 'translateY(-30px)';
+        setTimeout(()=>btn.style.transform = 'translateY(0)', 200);
+      },
+      function(btn) { // Wobble
+        btn.style.transition = 'transform 0.2s';
+        btn.style.transform = 'skewX(20deg)';
+        setTimeout(()=>btn.style.transform = 'skewX(0deg)', 200);
+      },
+      function(btn) { // Quick left-right
+        btn.style.transition = 'left 0.1s, top 0.1s';
+        let {left, top} = randomPos(btn);
+        btn.style.left = left + 'px';
+        btn.style.top = top + 'px';
+        setTimeout(()=>{
+          let {left, top} = randomPos(btn);
+          btn.style.left = left + 'px';
+          btn.style.top = top + 'px';
+        }, 100);
+      }
+    ];
+    function randomPos(btn) {
+      const w = window.innerWidth - btn.offsetWidth - 10;
+      const h = window.innerHeight - btn.offsetHeight - 10;
+      return {
+        left: Math.random() * w,
+        top: Math.random() * h * 0.7 + 30 // avoid top bar
+      };
+    }
+    function handleNoBtnDodge(e) {
+      if(!noBtnActive) return;
+      noTries++;
+      if(noBtnDisappearCount < 2) {
+        noBtn.style.opacity = 0;
+        noBtn.style.pointerEvents = 'none';
+        noBtnDisappearCount++;
+        setTimeout(()=>{
+          noBtn.style.opacity = 1;
+          noBtn.style.pointerEvents = 'auto';
+          let {left, top} = randomPos(noBtn);
+          noBtn.style.left = left + 'px';
+          noBtn.style.top = top + 'px';
+        }, 700);
+        return;
+      }
+      // Random effect, but not the same as last time
+      let effectIdx;
+      do {
+        effectIdx = Math.floor(Math.random()*noBtnEffects.length);
+      } while (effectIdx === lastEffect && noBtnEffects.length > 1);
+      lastEffect = effectIdx;
+      noBtnEffects[effectIdx](noBtn);
+      // Always move to a new random position as fallback
+      let {left, top} = randomPos(noBtn);
+      noBtn.style.left = left + 'px';
+      noBtn.style.top = top + 'px';
+      // Playful message sometimes
+      if(noTries % 7 === 0) {
+        showPopup("Sən məni heç vaxt tuta bilməzsən! 😈");
+      }
+    }
+    // Mouse and touch events for NO button
+    noBtn.addEventListener('mouseenter', handleNoBtnDodge);
+    noBtn.addEventListener('touchstart', function(e){
+      e.preventDefault();
+      handleNoBtnDodge(e);
+    });
+
+    // NO button click - show meme
+    noBtn.addEventListener('click', function(e){
+      e.preventDefault();
+      if(noBtnDisappearCount < 2) {
+        handleNoBtnDodge(e);
+        return;
+      }
+      showMemePopup();
+    });
+
+    function showPopup(msg) {
+      const popup = document.getElementById('popup');
+      popup.textContent = msg;
+      popup.style.display = 'block';
+      setTimeout(()=>popup.style.display='none', 2200);
+    }
+
+    function showMemePopup() {
+      const memePopup = document.getElementById('memePopup');
+      memePopup.style.display = 'block';
+      setTimeout(()=>{
+        memePopup.style.display = 'none';
+      }, 2200);
+    }
+
+    // YES button click
+    yesBtn.addEventListener('click', () => {
+      document.body.style.transition = 'transform 0.7s';
+      document.body.style.transform = 'scale(1.1)';
+      setTimeout(()=>document.body.style.transform='scale(1)', 700);
+      // Hearts rain
+      for(let i=0;i<30;i++) setTimeout(spawnHeart, i*50);
+      // Confetti
+      launchConfetti();
+      // Music
+      document.getElementById('bgMusic').play();
+      // Text change
+      mainText.innerHTML = 'Mən də bilirdim 😌<br>Qaça bilməzsən.<br><br><span style="font-size:1.5rem;">Həmişəlik?</span>';
+      yesBtn.textContent = 'Hə';
+      // New buttons
+      setTimeout(()=>{
+        yesBtn.textContent = 'Hə';
+        let elbetteBtn = document.createElement('button');
+        elbetteBtn.className = 'btn btn-yes';
+        elbetteBtn.textContent = 'Əlbəttə hə';
+        elbetteBtn.onclick = ()=>alert('❤️');
+        yesBtn.onclick = ()=>alert('❤️');
+        buttonsDiv.appendChild(elbetteBtn);
+      }, 1000);
+    });
+
+    // Confetti animation (simple)
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      let confetti = [];
+      for(let i=0;i<100;i++) {
+        confetti.push({
+          x: Math.random()*canvas.width,
+          y: Math.random()*-canvas.height,
+          r: 5+Math.random()*10,
+          d: Math.random()*100,
+          color: `hsl(${Math.random()*360},100%,60%)`,
+          tilt: Math.random()*10-10
+        });
+      }
+      let angle = 0;
+      function draw() {
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        angle += 0.01;
+        for(let i=0;i<confetti.length;i++) {
+          let c = confetti[i];
+          ctx.beginPath();
+          ctx.arc(c.x, c.y, c.r, 0, Math.PI*2, false);
+          ctx.fillStyle = c.color;
+          ctx.fill();
+          c.y += Math.cos(angle+c.d) + 1 + c.r/2;
+          c.x += Math.sin(angle) * 2;
+          if(c.y > canvas.height) {
+            c.x = Math.random()*canvas.width;
+            c.y = Math.random()*-20;
+          }
+        }
+        requestAnimationFrame(draw);
+      }
+      draw();
+      setTimeout(()=>canvas.width=canvas.height=0, 3000);
+    }
+  </script>
+</body>
+</html>
